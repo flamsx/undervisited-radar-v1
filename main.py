@@ -181,7 +181,11 @@ def rank(snapshot):
 
 
 def find_input():
-    for d in ("/input", "input"):
+    # Mounts reach the program as /input + /output inside a container, and as
+    # MAKEFUN_INPUT_DIR / MAKEFUN_OUTPUT_DIR on the process driver.
+    for d in (os.environ.get("MAKEFUN_INPUT_DIR") or "", "/input", "input"):
+        if not d:
+            continue
         try:
             names = sorted(f for f in os.listdir(d) if f.endswith(".in"))
         except OSError:
@@ -193,12 +197,19 @@ def find_input():
     raise SystemExit("no input file found")
 
 
+def output_dir():
+    for d in (os.environ.get("MAKEFUN_OUTPUT_DIR") or "", "/output", "output"):
+        if d and os.path.isdir(d):
+            return d
+    return os.environ.get("MAKEFUN_OUTPUT_DIR") or "output"
+
+
 def main():
     in_path, case_id = find_input()
     with open(in_path, "r", encoding="utf-8") as f:
         snapshot = json.load(f)
     ranked = rank(snapshot)
-    out_dir = "/output" if os.path.isdir("/output") else "output"
+    out_dir = output_dir()
     os.makedirs(out_dir, exist_ok=True)
     out_path = os.path.join(out_dir, case_id + ".out")
     with open(out_path, "w", encoding="utf-8") as f:
