@@ -111,8 +111,8 @@ def features(g):
     level = statistics.median(tail) if tail else base
     last_clean = clean[-1][1] if clean else base
     need = (100000 - g["visits"]) / 30.0
-    fav = g["favorites"] / max(g["visits"], 1)
-    sess = g["avg_session_min"]
+    fav = g.get("favorites", 0) / max(g["visits"], 1)
+    sess = g.get("avg_session_min", 13.0)
     cv = [v for _, v in clean]
     if len(cv) >= 6:
         trend = math.log(max(sum(cv[-3:]) / 3, 1) / max(sum(cv[-6:-3]) / 3, 1))
@@ -120,7 +120,7 @@ def features(g):
         trend = math.log(max(cv[-1], 1) / max(cv[0], 1))
     else:
         trend = 0.0
-    new = 1.0 if g["days_since_release"] <= 7 else 0.0
+    new = 1.0 if g.get("days_since_release", 30) <= 7 else 0.0
     return {
         "log_level": math.log10(max(level, 1)),
         "slope": slope,
